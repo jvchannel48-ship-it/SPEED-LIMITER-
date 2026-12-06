@@ -1,37 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="28dp"
-    android:gravity="center_horizontal"
-    android:background="#F8F9FC">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Speed Limiter"
-        android:textSize="30sp"
-        android:textStyle="bold"
-        android:textColor="#163B72"
-        android:layout_marginTop="24dp" />
-
-    <TextView
-        android:id="@+id/txtInfo"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:padding="22dp"
-        android:textSize="17sp"
-        android:lineSpacingExtra="6dp"
-        android:textColor="#1D2A3A"
-        android:background="#FFFFFF" />
-
-    <Button
-        android:id="@+id/btnOn"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="28dp"
-        android:text="TURN SPEED LIMITER ON"
-        android:textStyle="bold" />
-</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="22dp" android:background="#F4F7FB">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SPEED LIMITER" android:textSize="25sp" android:textStyle="bold" android:textColor="#17365D" android:gravity="center" android:layout_marginTop="10dp"/>
+<TextView android:id="@+id/txtStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SPEED LIMITER OFF" android:textStyle="bold" android:textSize="15sp" android:gravity="center" android:layout_marginTop="16dp"/>
+<Button android:id="@+id/btnToggle" android:layout_width="164dp" android:layout_height="164dp" android:layout_gravity="center" android:layout_marginTop="16dp" android:text="START&#10;●" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" android:background="@drawable/circle_button" android:elevation="8dp"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Maximum speed setting (MB/s)" android:textColor="#23364D" android:textStyle="bold" android:layout_marginTop="18dp"/>
+<EditText android:id="@+id/limitInput" android:layout_width="match_parent" android:layout_height="52dp" android:inputType="numberDecimal" android:text="6" android:hint="6" android:padding="12dp" android:background="#FFFFFF" android:textColor="#172B45"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Piliin ang apps na imo-monitor" android:textColor="#23364D" android:textStyle="bold" android:layout_marginTop="16dp" android:layout_marginBottom="6dp"/>
+<ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#FFFFFF" android:fillViewport="true"><LinearLayout android:id="@+id/appList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp"/></ScrollView></LinearLayout>
