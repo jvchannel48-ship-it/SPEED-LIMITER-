@@ -1,4 +1,4 @@
-name: Build SPEED LIMITER APK
+name: Build AZURA AI APK
 
 on:
   workflow_dispatch:
@@ -28,12 +28,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build debug APK
+      - name: Build AZURA AI APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Upload AZURA AI APK
         uses: actions/upload-artifact@v4
         with:
-          name: speed-limiter-debug-apk
+          name: azura-ai-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
