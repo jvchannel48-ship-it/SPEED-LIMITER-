@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="28dp"
+    android:gravity="center_horizontal"
+    android:background="#F8F9FC">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Speed Limiter"
+        android:textSize="30sp"
+        android:textStyle="bold"
+        android:textColor="#163B72"
+        android:layout_marginTop="24dp" />
+
+    <TextView
+        android:id="@+id/txtInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:padding="22dp"
+        android:textSize="17sp"
+        android:lineSpacingExtra="6dp"
+        android:textColor="#1D2A3A"
+        android:background="#FFFFFF" />
+
+    <Button
+        android:id="@+id/btnOn"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="28dp"
+        android:text="TURN SPEED LIMITER ON"
+        android:textStyle="bold" />
+</LinearLayout>
