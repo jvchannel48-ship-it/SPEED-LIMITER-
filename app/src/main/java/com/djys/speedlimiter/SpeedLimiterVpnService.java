@@ -1,61 +1,9 @@
 package com.djys.speedlimiter;
-
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.content.Intent;
-import android.net.VpnService;
-import android.os.Build;
-import android.os.ParcelFileDescriptor;
-
-public class SpeedLimiterVpnService extends VpnService {
-    private static final String CHANNEL_ID = "speed_limiter";
-    private ParcelFileDescriptor vpnInterface;
-
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        createNotificationChannel();
-        Notification notification = new Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("Speed Limiter active")
-                .setContentText("DJ YS per-app traffic control is running")
-                .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setOngoing(true)
-                .build();
-        startForeground(7, notification);
-
-        try {
-            Builder builder = new Builder();
-            builder.setSession("DJ YS Speed Limiter");
-            builder.addAddress("10.0.0.2", 32);
-            builder.addRoute("0.0.0.0", 0);
-            vpnInterface = builder.establish();
-        } catch (Exception e) {
-            stopSelf();
-        }
-        return START_NOT_STICKY;
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "Speed Limiter", NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(channel);
-        }
-    }
-
-    @Override
-    public void onDestroy() {
-        if (vpnInterface != null) {
-            try { vpnInterface.close(); } catch (Exception ignored) { }
-            vpnInterface = null;
-        }
-        stopForeground(true);
-        super.onDestroy();
-    }
-
-    @Override
-    public void onRevoke() {
-        onDestroy();
-    }
+import android.app.*;import android.content.*;import android.content.pm.*;import android.net.TrafficStats;import android.os.*;import java.util.*;
+public class SpeedLimiterVpnService extends Service{
+ public static final String EXTRA_PACKAGES="selected_packages",EXTRA_LIMIT_MBPS="limit_mbps";private static final String CHANNEL="speed_limiter_status";private final Handler h=new Handler();private final Map<Integer,Long> last=new HashMap<>();private ArrayList<String> packages=new ArrayList<>();private double cap=6;private Runnable tick;
+ public int onStartCommand(Intent i,int f,int id){if(i!=null){ArrayList<String> p=i.getStringArrayListExtra(EXTRA_PACKAGES);if(p!=null)packages=p;cap=i.getDoubleExtra(EXTRA_LIMIT_MBPS,6);}createChannel();startForeground(7,notification("Starting traffic meter…"));tick=new Runnable(){public void run(){long delta=0;PackageManager pm=getPackageManager();for(String p:packages)try{int uid=pm.getApplicationInfo(p,0).uid;long n=Math.max(0,TrafficStats.getUidRxBytes(uid))+Math.max(0,TrafficStats.getUidTxBytes(uid));Long old=last.put(uid,n);if(old!=null&&n>=old)delta+=n-old;}catch(Exception ignored){}double mb=delta/1048576d;String speed=mb>=1?String.format(Locale.US,"%.2f MB/s",mb):String.format(Locale.US,"%.0f KB/s",delta/1024d);NotificationManager nm=getSystemService(NotificationManager.class);if(nm!=null)nm.notify(7,notification("Selected apps: "+speed+" | Configured max: "+cap+" MB/s"));h.postDelayed(this,1000);}};h.post(tick);return START_NOT_STICKY;}
+ Notification notification(String s){Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);return b.setContentTitle("SPEED LIMITER NOTIFICATION").setContentText(s).setStyle(new Notification.BigTextStyle().bigText(s)).setSmallIcon(android.R.drawable.stat_sys_download).setOngoing(true).setOnlyAlertOnce(true).build();}
+ void createChannel(){if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(CHANNEL,"Speed Limiter Notification",NotificationManager.IMPORTANCE_LOW);NotificationManager n=getSystemService(NotificationManager.class);if(n!=null)n.createNotificationChannel(c);}}
+ public void onDestroy(){if(tick!=null)h.removeCallbacks(tick);stopForeground(true);super.onDestroy();}public IBinder onBind(Intent i){return null;}
 }
