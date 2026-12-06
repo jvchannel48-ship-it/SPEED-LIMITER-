@@ -1,66 +1,9 @@
 package com.djys.speedlimiter;
-
-import android.app.Activity;
-import android.content.Intent;
-import android.net.VpnService;
-import android.os.Bundle;
-import android.view.View;
-import android.widget.Button;
-import android.widget.TextView;
-import android.widget.Toast;
-
-import java.util.HashMap;
-
-public class MainActivity extends Activity {
-    private final HashMap<String, Integer> appSpeedLimit = new HashMap<>();
-    private static final int VPN_REQUEST_CODE = 100;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        appSpeedLimit.put("com.facebook.katana", 256);
-        appSpeedLimit.put("com.zhiliaoapp.musically", 128);
-        appSpeedLimit.put("com.google.android.youtube", 512);
-        appSpeedLimit.put("com.mobile.legends", 0);
-
-        TextView txt = findViewById(R.id.txtInfo);
-        txt.setText("Speed Limiter - DJ YS\n\nFacebook: 256 KB/s\nTikTok: 128 KB/s\nYouTube: 512 KB/s\nMobile Legends: Blocked");
-
-        Button btnOn = findViewById(R.id.btnOn);
-        btnOn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startLimiter();
-            }
-        });
-    }
-
-    private void startLimiter() {
-        Intent intent = VpnService.prepare(this);
-        if (intent != null) {
-            startActivityForResult(intent, VPN_REQUEST_CODE);
-        } else {
-            startLimiterService();
-        }
-    }
-
-    private void startLimiterService() {
-        Intent serviceIntent = new Intent(this, SpeedLimiterVpnService.class);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent);
-        } else {
-            startService(serviceIntent);
-        }
-        Toast.makeText(this, "Speed Limiter ON", Toast.LENGTH_SHORT).show();
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VPN_REQUEST_CODE && resultCode == RESULT_OK) {
-            startLimiterService();
-        }
-    }
+import android.app.*;import android.content.*;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.widget.*;import java.util.*;
+public class MainActivity extends Activity{
+ boolean active=false; Button toggle; TextView status; EditText limit; LinearLayout apps; ArrayList<String> chosen=new ArrayList<>();
+ protected void onCreate(Bundle b){super.onCreate(b);setContentView(R.layout.activity_main);toggle=findViewById(R.id.btnToggle);status=findViewById(R.id.txtStatus);limit=findViewById(R.id.limitInput);apps=findViewById(R.id.appList);loadApps();render();toggle.setOnClickListener(v->{if(active){stopService(new Intent(this,SpeedLimiterVpnService.class));active=false;render();}else startMonitor();});}
+ void loadApps(){PackageManager pm=getPackageManager();List<ApplicationInfo> list=pm.getInstalledApplications(0);Collections.sort(list,(a,b)->pm.getApplicationLabel(a).toString().compareToIgnoreCase(pm.getApplicationLabel(b).toString()));for(ApplicationInfo a:list){if(a.packageName.equals(getPackageName()))continue;CheckBox c=new CheckBox(this);c.setText(pm.getApplicationLabel(a)+"\n"+a.packageName);c.setTextColor(Color.DKGRAY);c.setPadding(8,12,8,12);c.setTag(a.packageName);c.setOnCheckedChangeListener((v,on)->{String p=(String)v.getTag();if(on&&!chosen.contains(p))chosen.add(p);else chosen.remove(p);});apps.addView(c);}}
+ void startMonitor(){if(chosen.isEmpty()){Toast.makeText(this,"Pumili muna ng apps.",Toast.LENGTH_LONG).show();return;}double cap;try{cap=Double.parseDouble(limit.getText().toString());if(cap<=0)throw new Exception();}catch(Exception e){limit.setError("Invalid MB/s");return;}Intent i=new Intent(this,SpeedLimiterVpnService.class);i.putStringArrayListExtra(SpeedLimiterVpnService.EXTRA_PACKAGES,chosen);i.putExtra(SpeedLimiterVpnService.EXTRA_LIMIT_MBPS,cap);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);active=true;render();}
+ void render(){toggle.setText(active?"ACTIVE\n●":"START\n●");GradientDrawable d=new GradientDrawable();d.setShape(1);d.setColor(active?Color.rgb(24,170,92):Color.rgb(220,55,55));d.setStroke(5,Color.WHITE);toggle.setBackground(d);status.setText(active?"SPEED LIMITER ACTIVE":"SPEED LIMITER OFF");status.setTextColor(active?Color.rgb(24,150,78):Color.RED);}
 }
