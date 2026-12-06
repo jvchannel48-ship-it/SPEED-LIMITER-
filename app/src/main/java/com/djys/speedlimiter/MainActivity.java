@@ -1,9 +1,99 @@
 package com.djys.speedlimiter;
-import android.app.*;import android.content.*;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.widget.*;import java.util.*;
-public class MainActivity extends Activity{
- boolean active=false; Button toggle; TextView status; EditText limit; LinearLayout apps; ArrayList<String> chosen=new ArrayList<>();
- protected void onCreate(Bundle b){super.onCreate(b);setContentView(R.layout.activity_main);toggle=findViewById(R.id.btnToggle);status=findViewById(R.id.txtStatus);limit=findViewById(R.id.limitInput);apps=findViewById(R.id.appList);loadApps();render();toggle.setOnClickListener(v->{if(active){stopService(new Intent(this,SpeedLimiterVpnService.class));active=false;render();}else startMonitor();});}
- void loadApps(){PackageManager pm=getPackageManager();List<ApplicationInfo> list=pm.getInstalledApplications(0);Collections.sort(list,(a,b)->pm.getApplicationLabel(a).toString().compareToIgnoreCase(pm.getApplicationLabel(b).toString()));for(ApplicationInfo a:list){if(a.packageName.equals(getPackageName()))continue;CheckBox c=new CheckBox(this);c.setText(pm.getApplicationLabel(a)+"\n"+a.packageName);c.setTextColor(Color.DKGRAY);c.setPadding(8,12,8,12);c.setTag(a.packageName);c.setOnCheckedChangeListener((v,on)->{String p=(String)v.getTag();if(on&&!chosen.contains(p))chosen.add(p);else chosen.remove(p);});apps.addView(c);}}
- void startMonitor(){if(chosen.isEmpty()){Toast.makeText(this,"Pumili muna ng apps.",Toast.LENGTH_LONG).show();return;}double cap;try{cap=Double.parseDouble(limit.getText().toString());if(cap<=0)throw new Exception();}catch(Exception e){limit.setError("Invalid MB/s");return;}Intent i=new Intent(this,SpeedLimiterVpnService.class);i.putStringArrayListExtra(SpeedLimiterVpnService.EXTRA_PACKAGES,chosen);i.putExtra(SpeedLimiterVpnService.EXTRA_LIMIT_MBPS,cap);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);active=true;render();}
- void render(){toggle.setText(active?"ACTIVE\n●":"START\n●");GradientDrawable d=new GradientDrawable();d.setShape(1);d.setColor(active?Color.rgb(24,170,92):Color.rgb(220,55,55));d.setStroke(5,Color.WHITE);toggle.setBackground(d);status.setText(active?"SPEED LIMITER ACTIVE":"SPEED LIMITER OFF");status.setTextColor(active?Color.rgb(24,150,78):Color.RED);}
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebSettings;
+import android.graphics.Color;
+import android.view.Window;
+import android.view.WindowManager;
+import android.os.Build;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(9,13,28));
+        getWindow().setNavigationBarColor(Color.rgb(9,13,28));
+        if (Build.VERSION.SDK_INT >= 21) getWindow().getDecorView().setSystemUiVisibility(0);
+        webView = new WebView(this);
+        webView.setBackgroundColor(Color.rgb(9,13,28));
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDefaultTextEncodingName("UTF-8");
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(false);
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new AzuraBridge(), "AzuraBridge");
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private class AzuraBridge {
+        @JavascriptInterface public void ask(final String question, final String callbackName) {
+            executor.execute(() -> {
+                String result;
+                HttpURLConnection connection = null;
+                try {
+                    String endpoint = "https://betadash-api-swordslush-production.up.railway.app/opera";
+                    String requestUrl = Uri.parse(endpoint).buildUpon().appendQueryParameter("ask", question).build().toString();
+                    connection = (HttpURLConnection) new URL(requestUrl).openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(20000);
+                    connection.setReadTimeout(45000);
+                    connection.setRequestProperty("Accept", "application/json, text/plain, */*");
+                    int code = connection.getResponseCode();
+                    InputStream stream = code >= 200 && code < 400 ? connection.getInputStream() : connection.getErrorStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                    StringBuilder body = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line).append('\n');
+                    reader.close();
+                    result = body.length() == 0 ? "Server returned HTTP " + code : body.toString().trim();
+                    if (code < 200 || code >= 400) result = "API error (HTTP " + code + "): " + result;
+                } catch (Exception e) {
+                    result = "Hindi makakonekta sa AZURA AI API: " + e.getMessage();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String response = result;
+                main.post(() -> {
+                    if (webView != null) {
+                        String safe = org.json.JSONObject.quote(response);
+                        webView.evaluateJavascript("window[" + org.json.JSONObject.quote(callbackName) + "](" + safe + ")", null);
+                    }
+                });
+            });
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override protected void onDestroy() {
+        if (webView != null) { webView.removeJavascriptInterface("AzuraBridge"); webView.destroy(); webView = null; }
+        executor.shutdownNow();
+        super.onDestroy();
+    }
 }
